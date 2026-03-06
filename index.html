@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Xtarvrse — The AI Employee Universe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --black: #05050e;
+  --surface: #0a0a18;
+  --card: #0f0f1e;
+  --border: rgba(255,255,255,0.06);
+  --border-bright: rgba(255,255,255,0.12);
+  --purple: #7C3AED;
+  --purple-soft: #a78bfa;
+  --purple-dim: rgba(124,58,237,0.15);
+  --cyan: #22d3ee;
+  --cyan-dim: rgba(34,211,238,0.1);
+  --white: #eeeeff;
+  --muted: #55556a;
+  --muted-mid: #8888aa;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background: var(--black);
+  color: var(--white);
+  font-family: 'DM Mono', monospace;
+  font-weight: 300;
+  overflow-x: hidden;
+  cursor: none;
+}
+
+/* ── CURSOR ── */
+#cur { width: 6px; height: 6px; background: var(--cyan); border-radius: 50%; position: fixed; pointer-events: none; z-index: 9999; mix-blend-mode: screen; transition: transform 0.1s; }
+#cur-ring { width: 28px; height: 28px; border: 1px solid rgba(124,58,237,0.6); border-radius: 50%; position: fixed; pointer-events: none; z-index: 9998; transition: transform 0.3s; }
+
+/* ── CANVAS ── */
+canvas { position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: 0.35; }
+
+/* ── GLOW ORBS ── */
+.orb { position: fixed; border-radius: 50%; pointer-events: none; filter: blur(100px); z-index: 0; }
+.orb-1 { width: 700px; height: 700px; background: radial-gradient(circle, rgba(124,58,237,0.1) 0%, transparent 70%); top: -200px; left: -150px; animation: o1 14s ease-in-out infinite; }
+.orb-2 { width: 500px; height: 500px; background: radial-gradient(circle, rgba(34,211,238,0.07) 0%, transparent 70%); bottom: 20%; right: -100px; animation: o2 18s ease-in-out infinite; }
+@keyframes o1 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(60px,80px)} }
+@keyframes o2 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(-60px,-50px)} }
+
+/* ── NAV ── */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  padding: 24px 64px;
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(24px);
+  background: rgba(5,5,14,0.7);
+}
+.nav-logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 16px; letter-spacing: 0.2em; color: var(--white); }
+.nav-logo span { color: var(--purple-soft); }
+.nav-links { display: flex; align-items: center; gap: 40px; }
+.nav-link { font-size: 10px; letter-spacing: 0.2em; color: var(--muted); text-decoration: none; transition: color 0.3s; }
+.nav-link:hover { color: var(--white); }
+.nav-cta { font-size: 10px; letter-spacing: 0.15em; color: var(--purple-soft); border: 1px solid rgba(167,139,250,0.3); padding: 8px 20px; border-radius: 100px; text-decoration: none; transition: all 0.3s; }
+.nav-cta:hover { background: rgba(124,58,237,0.15); border-color: rgba(167,139,250,0.6); }
+
+/* ── HERO ── */
+.hero {
+  position: relative; z-index: 1;
+  min-height: 100vh;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center;
+  padding: 120px 40px 80px;
+}
+.hero-tag {
+  font-size: 10px; letter-spacing: 0.35em; color: var(--muted);
+  border: 1px solid var(--border); padding: 6px 20px; border-radius: 100px;
+  margin-bottom: 48px;
+  animation: fadeUp 1s ease forwards 0.2s; opacity: 0;
+}
+.hero-title {
+  font-family: 'Syne', sans-serif; font-weight: 800;
+  font-size: clamp(52px, 8vw, 108px);
+  line-height: 0.92; letter-spacing: -0.03em;
+  margin-bottom: 32px;
+  animation: fadeUp 1s ease forwards 0.4s; opacity: 0;
+}
+.hero-title .line-2 { display: block; }
+.hero-title .accent {
+  font-family: 'Instrument Serif', serif; font-style: italic; font-weight: 400;
+  background: linear-gradient(135deg, var(--purple-soft) 0%, var(--cyan) 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  filter: drop-shadow(0 0 40px rgba(124,58,237,0.4));
+}
+.hero-sub {
+  font-size: 14px; line-height: 2; color: var(--muted-mid);
+  max-width: 520px;
+  animation: fadeUp 1s ease forwards 0.6s; opacity: 0;
+  margin-bottom: 56px;
+}
+.hero-sub strong { color: var(--white); font-weight: 400; }
+.hero-actions { display: flex; gap: 16px; animation: fadeUp 1s ease forwards 0.8s; opacity: 0; }
+.btn-primary {
+  background: linear-gradient(135deg, var(--purple) 0%, #5b21b6 100%);
+  color: white; border: none; border-radius: 12px;
+  padding: 16px 32px; font-family: 'Syne', sans-serif;
+  font-size: 13px; font-weight: 700; letter-spacing: 0.05em;
+  text-decoration: none; transition: all 0.3s;
+  box-shadow: 0 0 40px rgba(124,58,237,0.3);
+}
+.btn-primary:hover { box-shadow: 0 0 60px rgba(124,58,237,0.5); transform: translateY(-2px); }
+.btn-ghost {
+  color: var(--muted-mid); border: 1px solid var(--border-bright);
+  border-radius: 12px; padding: 16px 32px;
+  font-size: 11px; letter-spacing: 0.15em;
+  text-decoration: none; transition: all 0.3s;
+}
+.btn-ghost:hover { color: var(--white); border-color: rgba(255,255,255,0.25); }
+.scroll-hint {
+  position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%);
+  font-size: 10px; letter-spacing: 0.2em; color: var(--muted);
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  animation: fadeUp 1s ease forwards 1.2s; opacity: 0;
+}
+.scroll-line { width: 1px; height: 40px; background: linear-gradient(to bottom, transparent, var(--muted)); animation: scrollPulse 2s ease-in-out infinite; }
+@keyframes scrollPulse { 0%,100%{opacity:0.3} 50%{opacity:1} }
+
+/* ── SECTION SHARED ── */
+section { position: relative; z-index: 1; }
+.section-tag { font-size: 10px; letter-spacing: 0.3em; color: var(--muted); margin-bottom: 16px; }
+.section-title { font-family: 'Syne', sans-serif; font-weight: 800; font-size: clamp(32px, 4vw, 52px); letter-spacing: -0.02em; line-height: 1.1; }
+
+/* ── WHAT WE DO ── */
+.what {
+  padding: 120px 64px;
+  max-width: 1200px; margin: 0 auto;
+}
+.what-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: center; margin-top: 64px; }
+.what-left .big-stat { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 80px; line-height: 1; letter-spacing: -0.04em; background: linear-gradient(135deg, var(--purple-soft), var(--cyan)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.what-left .big-stat-label { font-size: 11px; letter-spacing: 0.2em; color: var(--muted); margin-top: 12px; }
+.what-right p { font-size: 15px; line-height: 2; color: var(--muted-mid); margin-bottom: 24px; }
+.what-right p strong { color: var(--white); font-weight: 400; }
+.divider-line { width: 40px; height: 1px; background: var(--purple-soft); margin: 32px 0; opacity: 0.4; }
+
+.pillars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin-top: 80px; }
+.pillar { background: var(--card); border: 1px solid var(--border); padding: 36px 28px; transition: border-color 0.3s, box-shadow 0.3s; }
+.pillar:hover { border-color: rgba(124,58,237,0.3); box-shadow: 0 0 40px rgba(124,58,237,0.06); }
+.pillar-num { font-size: 10px; letter-spacing: 0.3em; color: var(--muted); margin-bottom: 20px; }
+.pillar-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 18px; margin-bottom: 12px; letter-spacing: -0.01em; }
+.pillar-text { font-size: 12px; line-height: 1.9; color: var(--muted-mid); }
+
+/* ── EMPLOYEES UNIVERSE ── */
+.universe { padding: 120px 64px; max-width: 1200px; margin: 0 auto; }
+.universe-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 64px; }
+.universe-header-right { font-size: 11px; letter-spacing: 0.15em; color: var(--muted); text-align: right; line-height: 2; }
+
+.employees-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+
+/* ── ZAVI CARD (FEATURED) ── */
+.emp-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 20px; padding: 32px;
+  transition: all 0.4s ease;
+  position: relative; overflow: hidden;
+}
+.emp-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--purple-soft), transparent);
+  opacity: 0; transition: opacity 0.4s;
+}
+.emp-card:hover::before { opacity: 0.6; }
+.emp-card:hover { border-color: rgba(124,58,237,0.35); box-shadow: 0 0 60px rgba(124,58,237,0.1); transform: translateY(-4px); }
+
+.emp-card.featured {
+  grid-column: span 2; grid-row: span 1;
+  border-color: rgba(124,58,237,0.25);
+  background: linear-gradient(135deg, rgba(124,58,237,0.08) 0%, var(--card) 60%);
+  cursor: none;
+}
+.emp-card.featured::before { opacity: 0.5; }
+
+.emp-card.coming { opacity: 0.45; cursor: default; }
+.emp-card.coming:hover { transform: none; box-shadow: none; border-color: var(--border); }
+.emp-card.coming::before { display: none; }
+
+.emp-status { font-size: 9px; letter-spacing: 0.3em; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+.emp-status .dot { width: 6px; height: 6px; border-radius: 50%; }
+.dot-live { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); animation: livePulse 2s ease-in-out infinite; }
+.dot-soon { background: var(--muted); }
+@keyframes livePulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+.emp-status .live-text { color: var(--cyan); }
+.emp-status .soon-text { color: var(--muted); }
+
+.emp-id { font-size: 9px; letter-spacing: 0.25em; color: var(--muted); margin-bottom: 12px; }
+.emp-name { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 36px; letter-spacing: -0.02em; margin-bottom: 6px; }
+.emp-name.featured-name { font-size: 48px; }
+.emp-role { font-size: 11px; letter-spacing: 0.15em; color: var(--purple-soft); margin-bottom: 20px; }
+.emp-desc { font-size: 12px; line-height: 1.9; color: var(--muted-mid); margin-bottom: 28px; }
+
+.emp-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
+.emp-tag { font-size: 9px; letter-spacing: 0.15em; color: var(--muted-mid); border: 1px solid var(--border); padding: 4px 12px; border-radius: 100px; }
+
+.emp-actions { display: flex; gap: 12px; }
+.emp-btn-primary {
+  background: linear-gradient(135deg, var(--purple), #5b21b6);
+  color: white; border: none; border-radius: 10px;
+  padding: 12px 24px; font-family: 'DM Mono', monospace;
+  font-size: 10px; letter-spacing: 0.15em;
+  text-decoration: none; transition: all 0.3s;
+  box-shadow: 0 0 24px rgba(124,58,237,0.3);
+}
+.emp-btn-primary:hover { box-shadow: 0 0 40px rgba(124,58,237,0.5); }
+.emp-btn-ghost {
+  color: var(--muted-mid); border: 1px solid var(--border-bright);
+  border-radius: 10px; padding: 12px 24px;
+  font-size: 10px; letter-spacing: 0.15em;
+  text-decoration: none; transition: all 0.3s; background: none;
+}
+.emp-btn-ghost:hover { color: var(--white); border-color: rgba(255,255,255,0.25); }
+
+.emp-soon-badge {
+  display: inline-block; font-size: 9px; letter-spacing: 0.2em;
+  color: var(--muted); border: 1px solid var(--border);
+  padding: 6px 16px; border-radius: 100px; margin-top: 8px;
+}
+
+/* ── ZAVI PRODUCT PANEL ── */
+.zavi-panel {
+  display: none;
+  background: var(--surface);
+  border: 1px solid rgba(124,58,237,0.2);
+  border-radius: 24px;
+  padding: 56px;
+  margin-top: 16px;
+  grid-column: span 3;
+  animation: expandPanel 0.5s ease forwards;
+  position: relative; overflow: hidden;
+}
+.zavi-panel::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--purple-soft), var(--cyan), transparent);
+  opacity: 0.5;
+}
+.zavi-panel.visible { display: block; }
+@keyframes expandPanel { from{opacity:0;transform:translateY(-16px)} to{opacity:1;transform:translateY(0)} }
+
+.panel-close {
+  position: absolute; top: 24px; right: 24px;
+  font-size: 10px; letter-spacing: 0.15em; color: var(--muted);
+  background: none; border: 1px solid var(--border); padding: 6px 14px;
+  border-radius: 100px; cursor: none; transition: all 0.3s;
+}
+.panel-close:hover { color: var(--white); border-color: rgba(255,255,255,0.2); }
+
+.panel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: start; }
+.panel-left h2 { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 40px; letter-spacing: -0.02em; line-height: 1.1; margin-bottom: 20px; }
+.panel-left h2 span { background: linear-gradient(135deg, var(--purple-soft), var(--cyan)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.panel-left p { font-size: 13px; line-height: 2; color: var(--muted-mid); margin-bottom: 32px; }
+.panel-left p strong { color: var(--white); font-weight: 400; }
+
+.panel-cta-row { display: flex; gap: 12px; align-items: center; }
+.panel-btn {
+  background: linear-gradient(135deg, var(--purple), #5b21b6);
+  color: white; text-decoration: none;
+  border-radius: 12px; padding: 16px 32px;
+  font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700;
+  letter-spacing: 0.03em; transition: all 0.3s;
+  box-shadow: 0 0 40px rgba(124,58,237,0.35);
+  display: inline-block;
+}
+.panel-btn:hover { box-shadow: 0 0 70px rgba(124,58,237,0.55); transform: translateY(-2px); }
+.panel-note { font-size: 10px; letter-spacing: 0.1em; color: var(--muted); }
+
+.panel-right { }
+.capability-list { list-style: none; }
+.capability-list li {
+  display: flex; align-items: flex-start; gap: 16px;
+  padding: 16px 0; border-bottom: 1px solid var(--border);
+  font-size: 12px; line-height: 1.8; color: var(--muted-mid);
+}
+.capability-list li:last-child { border-bottom: none; }
+.cap-icon { font-size: 16px; flex-shrink: 0; margin-top: 2px; }
+.cap-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 13px; color: var(--white); display: block; margin-bottom: 2px; letter-spacing: -0.01em; }
+
+/* ── STATS ── */
+.stats-band {
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 60px 64px;
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 40px;
+  position: relative; z-index: 1;
+  background: var(--surface);
+}
+.stat-item { text-align: center; }
+.stat-num { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 48px; letter-spacing: -0.03em; background: linear-gradient(135deg, var(--purple-soft), var(--cyan)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 8px; }
+.stat-desc { font-size: 10px; letter-spacing: 0.2em; color: var(--muted); line-height: 1.8; }
+
+/* ── FOR WHO ── */
+.forwhom { padding: 120px 64px; max-width: 1200px; margin: 0 auto; }
+.forwhom-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin-top: 64px; }
+.who-card { background: var(--card); border: 1px solid var(--border); padding: 36px 28px; transition: border-color 0.3s; }
+.who-card:hover { border-color: rgba(124,58,237,0.25); }
+.who-type { font-size: 9px; letter-spacing: 0.3em; color: var(--cyan); margin-bottom: 16px; }
+.who-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 20px; margin-bottom: 12px; letter-spacing: -0.01em; }
+.who-pain { font-size: 12px; line-height: 1.9; color: var(--muted-mid); margin-bottom: 20px; }
+.who-solution { font-size: 11px; color: var(--purple-soft); letter-spacing: 0.05em; padding-top: 16px; border-top: 1px solid var(--border); }
+
+/* ── FOOTER ── */
+footer {
+  border-top: 1px solid var(--border);
+  padding: 48px 64px;
+  display: flex; justify-content: space-between; align-items: center;
+  position: relative; z-index: 1;
+}
+.footer-logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 14px; letter-spacing: 0.2em; color: var(--muted); }
+.footer-logo span { color: var(--purple-soft); }
+.footer-right { text-align: right; }
+.footer-copy { font-size: 10px; letter-spacing: 0.1em; color: var(--muted); line-height: 2; }
+
+@keyframes fadeUp { from{opacity:0;transform:translateY(28px)} to{opacity:1;transform:translateY(0)} }
+
+/* ── SCROLL ANIMATIONS ── */
+.reveal { opacity: 0; transform: translateY(32px); transition: opacity 0.8s ease, transform 0.8s ease; }
+.reveal.visible { opacity: 1; transform: translateY(0); }
+
+@media(max-width: 900px) {
+  nav { padding: 20px 24px; }
+  .nav-links { display: none; }
+  .hero { padding: 100px 24px 60px; }
+  .what, .universe, .forwhom { padding: 80px 24px; }
+  .what-grid { grid-template-columns: 1fr; gap: 40px; }
+  .pillars { grid-template-columns: 1fr; }
+  .employees-grid { grid-template-columns: 1fr; }
+  .emp-card.featured { grid-column: span 1; }
+  .zavi-panel { padding: 32px 24px; grid-column: span 1; }
+  .panel-grid { grid-template-columns: 1fr; gap: 40px; }
+  .stats-band { grid-template-columns: repeat(2, 1fr); padding: 48px 24px; }
+  .forwhom-grid { grid-template-columns: 1fr; }
+  .universe-header { flex-direction: column; gap: 20px; align-items: flex-start; }
+  footer { flex-direction: column; gap: 24px; padding: 40px 24px; text-align: center; }
+  .footer-right { text-align: center; }
+}
+</style>
+</head>
+<body>
+
+<div id="cur"></div>
+<div id="cur-ring"></div>
+<canvas id="cv"></canvas>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">XTAR<span>VRSE</span></div>
+  <div class="nav-links">
+    <a href="#universe" class="nav-link">THE UNIVERSE</a>
+    <a href="#for-who" class="nav-link">WHO WE SERVE</a>
+    <a href="https://zavi.xtarvrse.com" class="nav-cta">DEPLOY ZAVI FREE →</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-tag">THE AI EMPLOYEE UNIVERSE · EST. 2025</div>
+  <h1 class="hero-title">
+    Your team,<br>
+    <span class="line-2">minus the <span class="accent">humans.</span></span>
+  </h1>
+  <p class="hero-sub">
+    Xtarvrse builds <strong>autonomous AI employees</strong> that replace entire roles inside software companies — not assistants, not copilots. <strong>Full replacements.</strong> Starting with the world's first AI Product Manager.
+  </p>
+  <div class="hero-actions">
+    <a href="#universe" class="btn-primary">MEET THE TEAM</a>
+    <a href="#for-who" class="btn-ghost">WHO IS THIS FOR</a>
+  </div>
+  <div class="scroll-hint">
+    <span>SCROLL</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- WHAT WE DO -->
+<section class="what reveal">
+  <div class="section-tag">// WHAT WE DO</div>
+  <h2 class="section-title">We don't build tools.<br>We hire out workers.</h2>
+  <div class="what-grid">
+    <div class="what-left">
+      <div class="big-stat">$180K</div>
+      <div class="big-stat-label">AVERAGE PM SALARY · REPLACED FROM $0/MO</div>
+      <div class="divider-line"></div>
+      <div class="big-stat" style="font-size:60px">90s</div>
+      <div class="big-stat-label">TO GENERATE A FULL PRD · HUMANS TAKE 5 DAYS</div>
+    </div>
+    <div class="what-right">
+      <p>Most AI products make your team <strong>slightly faster.</strong> Xtarvrse eliminates the team entirely.</p>
+      <p>Each AI employee in Xtarvrse has a <strong>name, a role, a memory, and a personality.</strong> They take actions. They ship work. They never quit.</p>
+      <p>A startup plugs in Xtarvrse once — and the entire product management function <strong>runs on autopilot.</strong> No hiring. No salary. No politics. Just execution.</p>
+    </div>
+  </div>
+  <div class="pillars">
+    <div class="pillar">
+      <div class="pillar-num">01 —</div>
+      <div class="pillar-title">They replace, not assist</div>
+      <div class="pillar-text">Zavi doesn't help a PM write faster. She writes the PRD, creates the tickets, and posts to Slack. The PM role disappears.</div>
+    </div>
+    <div class="pillar">
+      <div class="pillar-num">02 —</div>
+      <div class="pillar-title">They take real actions</div>
+      <div class="pillar-text">Connected to Notion, Linear, Jira, Slack. Every output goes somewhere real. Zero copy-paste. Zero human steps after the first message.</div>
+    </div>
+    <div class="pillar">
+      <div class="pillar-num">03 —</div>
+      <div class="pillar-title">They learn your product</div>
+      <div class="pillar-text">Every PRD, decision, and user insight is stored in memory. Zavi never repeats a decision you already made. She gets smarter every day.</div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS BAND -->
+<div class="stats-band reveal">
+  <div class="stat-item">
+    <div class="stat-num">$0</div>
+    <div class="stat-desc">MONTHLY COST<br>AT MVP SCALE</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num">90s</div>
+    <div class="stat-desc">AVERAGE PRD<br>GENERATION TIME</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num">6+</div>
+    <div class="stat-desc">AI EMPLOYEES<br>IN THE UNIVERSE</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num">0</div>
+    <div class="stat-desc">PM HIRES NEEDED<br>AFTER DEPLOY</div>
+  </div>
+</div>
+
+<!-- UNIVERSE / EMPLOYEES -->
+<section class="universe reveal" id="universe">
+  <div class="universe-header">
+    <div>
+      <div class="section-tag">// THE UNIVERSE</div>
+      <h2 class="section-title">Meet your new team.</h2>
+    </div>
+    <div class="universe-header-right">
+      ONE ACCOUNT.<br>
+      ALL AI EMPLOYEES.<br>
+      DEPLOY INDIVIDUALLY.
+    </div>
+  </div>
+
+  <div class="employees-grid" id="empGrid">
+
+    <!-- ZAVI — FEATURED -->
+    <div class="emp-card featured" id="zaviCard" onclick="toggleZaviPanel()">
+      <div class="emp-status">
+        <div class="dot dot-live"></div>
+        <span class="live-text">LIVE NOW</span>
+      </div>
+      <div class="emp-id">EMP-001 · AI PRODUCT MANAGER</div>
+      <div class="emp-name featured-name">Zavi</div>
+      <div class="emp-role">PRODUCT MANAGER</div>
+      <div class="emp-desc">Zavi owns your entire product function. She writes PRDs, grooms backlogs, plans sprints, and publishes to Notion — autonomously. No briefing needed. No follow-up required.</div>
+      <div class="emp-tags">
+        <span class="emp-tag">PRD GENERATION</span>
+        <span class="emp-tag">USER STORIES</span>
+        <span class="emp-tag">SPRINT PLANNING</span>
+        <span class="emp-tag">NOTION SYNC</span>
+        <span class="emp-tag">MEMORY</span>
+      </div>
+      <div class="emp-actions">
+        <span class="emp-btn-primary">VIEW ZAVI →</span>
+        <span class="emp-btn-ghost">LEARN MORE</span>
+      </div>
+    </div>
+
+    <!-- COMING SOON CARDS -->
+    <div class="emp-card coming">
+      <div class="emp-status">
+        <div class="dot dot-soon"></div>
+        <span class="soon-text">COMING SOON</span>
+      </div>
+      <div class="emp-id">EMP-002 · AI RESEARCHER</div>
+      <div class="emp-name">Scout</div>
+      <div class="emp-role">MARKET RESEARCHER</div>
+      <div class="emp-desc">Deep market research, competitor intelligence, weekly battlecards — delivered to Slack before your Monday standup.</div>
+      <div class="emp-soon-badge">IN DEVELOPMENT</div>
+    </div>
+
+    <div class="emp-card coming">
+      <div class="emp-status">
+        <div class="dot dot-soon"></div>
+        <span class="soon-text">COMING SOON</span>
+      </div>
+      <div class="emp-id">EMP-003 · AI DATA ANALYST</div>
+      <div class="emp-name">Analyst</div>
+      <div class="emp-role">DATA ANALYST</div>
+      <div class="emp-desc">Reads your PostHog, GA, and Mixpanel. Flags anomalies. Posts weekly metrics digests. Answers "why did DAU drop?" before you ask.</div>
+      <div class="emp-soon-badge">IN DEVELOPMENT</div>
+    </div>
+
+    <div class="emp-card coming">
+      <div class="emp-status">
+        <div class="dot dot-soon"></div>
+        <span class="soon-text">COMING SOON</span>
+      </div>
+      <div class="emp-id">EMP-004 · AI SPRINT MANAGER</div>
+      <div class="emp-name">Planner</div>
+      <div class="emp-role">SPRINT MANAGER</div>
+      <div class="emp-desc">Velocity-aware sprint planning, capacity tracking, blocker detection. Your entire engineering delivery layer — automated.</div>
+      <div class="emp-soon-badge">IN DEVELOPMENT</div>
+    </div>
+
+    <div class="emp-card coming">
+      <div class="emp-status">
+        <div class="dot dot-soon"></div>
+        <span class="soon-text">COMING SOON</span>
+      </div>
+      <div class="emp-id">EMP-005 · AI COMMS WRITER</div>
+      <div class="emp-name">Voice</div>
+      <div class="emp-role">COMMUNICATIONS</div>
+      <div class="emp-desc">Release notes, stakeholder updates, board decks, customer emails. The right message for the right audience, written before you think to ask.</div>
+      <div class="emp-soon-badge">IN DEVELOPMENT</div>
+    </div>
+
+    <!-- ZAVI EXPANDED PANEL -->
+    <div class="zavi-panel" id="zaviPanel">
+      <button class="panel-close" onclick="toggleZaviPanel()">✕ CLOSE</button>
+      <div class="panel-grid">
+        <div class="panel-left">
+          <h2>Zavi is your<br><span>AI Product Manager.</span></h2>
+          <p>Give her a feature idea. She writes the full PRD, creates the tickets in Linear or Jira, publishes the Notion page, and notifies your Slack — all in under 90 seconds.</p>
+          <p><strong>No PM hire. No onboarding. No salary.</strong> Just deploy and go.</p>
+          <div class="panel-cta-row">
+            <a href="https://zavi.xtarvrse.com" class="panel-btn">START USING ZAVI FREE →</a>
+          </div>
+          <div class="panel-note" style="margin-top:16px">FREE PLAN · 20 TASKS/MONTH · NO CREDIT CARD</div>
+        </div>
+        <div class="panel-right">
+          <ul class="capability-list">
+            <li><span class="cap-icon">📋</span><div><span class="cap-title">Full PRD Generation</span>Complete product requirements docs in 90 seconds. Problem statement, user stories, acceptance criteria, success metrics.</div></li>
+            <li><span class="cap-icon">🎯</span><div><span class="cap-title">User Stories & Feature Specs</span>10 detailed user stories or engineering-ready technical specs — tailored to your product context.</div></li>
+            <li><span class="cap-icon">⚡</span><div><span class="cap-title">Executive Briefs</span>One-page leadership summaries for any feature. Decision-ready in seconds.</div></li>
+            <li><span class="cap-icon">🧠</span><div><span class="cap-title">Product Memory</span>Zavi remembers every PRD and decision. Future outputs are informed by your entire product history.</div></li>
+            <li><span class="cap-icon">🔗</span><div><span class="cap-title">Notion, Linear & Slack</span>Every output goes somewhere real. Zero copy-paste. Zero manual steps. Coming in Phase 3.</div></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- FOR WHO -->
+<section class="forwhom reveal" id="for-who">
+  <div class="section-tag">// WHO WE SERVE</div>
+  <h2 class="section-title">Built for builders<br>who move fast.</h2>
+  <div class="forwhom-grid">
+    <div class="who-card">
+      <div class="who-type">EARLY STAGE · 2–10 PEOPLE</div>
+      <div class="who-title">Startups without a PM</div>
+      <div class="who-pain">Founders are doing everything. No PM budget. PRDs take days or never get written. Engineering is bottlenecked.</div>
+      <div class="who-solution">→ Deploy Zavi. Full PM function from day one. $0 to start.</div>
+    </div>
+    <div class="who-card">
+      <div class="who-type">SERIES A · 10–50 PEOPLE</div>
+      <div class="who-title">Startups where PM is the bottleneck</div>
+      <div class="who-pain">PM is overwhelmed. Tickets pile up. PRDs take weeks. Engineering waits. Velocity is dying.</div>
+      <div class="who-solution">→ Zavi handles execution. Your PM handles vision and strategy.</div>
+    </div>
+    <div class="who-card">
+      <div class="who-type">SOLO FOUNDERS</div>
+      <div class="who-title">Building alone</div>
+      <div class="who-pain">No team, no process, no documentation. Just a founder with ideas and no one to turn them into specs.</div>
+      <div class="who-solution">→ Xtarvrse is your entire product department.</div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">XTAR<span>VRSE</span></div>
+  <div class="footer-right">
+    <div class="footer-copy">
+      THE AI EMPLOYEE UNIVERSE · XTARVRSE.COM<br>
+      ZAVI IS LIVE · MORE EMPLOYEES COMING · 2026
+    </div>
+  </div>
+</footer>
+
+<script>
+// Cursor
+const cur = document.getElementById('cur');
+const ring = document.getElementById('cur-ring');
+let mx = 0, my = 0, rx = 0, ry = 0;
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  cur.style.left = (mx-3)+'px'; cur.style.top = (my-3)+'px';
+});
+(function animRing(){
+  rx += (mx-rx)*0.1; ry += (my-ry)*0.1;
+  ring.style.left = (rx-14)+'px'; ring.style.top = (ry-14)+'px';
+  requestAnimationFrame(animRing);
+})();
+document.querySelectorAll('a,button,.emp-card.featured').forEach(el => {
+  el.addEventListener('mouseenter', () => { cur.style.transform='scale(3)'; ring.style.transform='scale(1.5)'; });
+  el.addEventListener('mouseleave', () => { cur.style.transform='scale(1)'; ring.style.transform='scale(1)'; });
+});
+
+// Particles
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+function resize(){ cv.width=innerWidth; cv.height=innerHeight; }
+resize(); addEventListener('resize', resize);
+const pts = Array.from({length:70},()=>({
+  x:Math.random()*innerWidth, y:Math.random()*innerHeight,
+  r:Math.random()*1.2+0.3,
+  vx:(Math.random()-.5)*.25, vy:(Math.random()-.5)*.25,
+  a:Math.random()*.4+.05,
+  c:Math.random()>.5?'124,58,237':'34,211,238'
+}));
+(function draw(){
+  ctx.clearRect(0,0,cv.width,cv.height);
+  pts.forEach(p=>{
+    p.x+=p.vx; p.y+=p.vy;
+    if(p.x<0)p.x=cv.width; if(p.x>cv.width)p.x=0;
+    if(p.y<0)p.y=cv.height; if(p.y>cv.height)p.y=0;
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx.fillStyle=`rgba(${p.c},${p.a})`; ctx.fill();
+  });
+  requestAnimationFrame(draw);
+})();
+
+// Scroll reveal
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.1 });
+document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+
+// Zavi panel toggle
+let panelOpen = false;
+function toggleZaviPanel(){
+  const panel = document.getElementById('zaviPanel');
+  panelOpen = !panelOpen;
+  if(panelOpen){
+    panel.classList.add('visible');
+    setTimeout(()=>panel.scrollIntoView({behavior:'smooth', block:'nearest'}), 100);
+  } else {
+    panel.classList.remove('visible');
+  }
+}
+</script>
+</body>
+</html>
